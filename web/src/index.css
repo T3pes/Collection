@@ -194,6 +194,15 @@
 .pcard__back {
   transform: rotateY(180deg);
 }
+/* la faccia nascosta la sceglie il motore (data-side), così funziona anche in Firefox */
+.pcard__inner[data-side='back'] .pcard__front,
+.pcard__inner:not([data-side='back']) .pcard__back {
+  visibility: hidden;
+}
+.pcard__inner[data-side] .pcard__face {
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
 .pcard__face img {
   position: absolute;
   inset: 0;

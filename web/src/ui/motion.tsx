@@ -238,6 +238,10 @@ class MotionEngine {
     const ry = (Math.atan2(t.look[0], depth) * 180) / Math.PI;
     const rx = (-Math.atan2(t.look[1], depth) * 180) / Math.PI;
     t.inner.style.transform = `translate3d(0,0,${t.zoom.toFixed(2)}px) rotateX(${rx.toFixed(3)}deg) rotateY(${(ry + t.flip).toFixed(3)}deg)`;
+    // Quale faccia è verso di noi lo decidiamo qui, non con backface-visibility:
+    // Firefox in alcuni casi appiattisce il 3D e mostrerebbe il fronte specchiato.
+    const side = Math.cos(((ry + t.flip) * Math.PI) / 180) < 0 ? 'back' : 'front';
+    if (t.inner.dataset.side !== side) t.inner.dataset.side = side;
     const dist = Math.hypot(t.look[0], t.look[1]);
     const angle = Math.atan2(t.look[1], t.look[0]) + Math.PI / 2;
     const s = t.root.style;
