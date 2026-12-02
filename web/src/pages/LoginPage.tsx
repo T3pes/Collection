@@ -1,20 +1,49 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, PageBackground, useDocumentTheme } from '../ui/components';
+import { useMotion } from '../ui/motion';
 import { PerspectiveCard } from '../ui/PerspectiveCard';
 
 type Mode = 'login' | 'signup' | 'reset';
 
+const NARUTO_BACK = 'https://ekfwchaoknmsfpqocwsg.supabase.co/storage/v1/object/public/loghi/Naruto_TCG_Card_Back-0dcade80-640w.webp';
+const POKEMON_BACK = 'https://ekfwchaoknmsfpqocwsg.supabase.co/storage/v1/object/public/loghi/backCover-768x1045.webp';
+
+/** Vetrina: le carte più preziose del catalogo, ognuna con il retro della sua collezione */
 const DECOR = [
-  { rot: -16, x: '-62%', y: '6%', accent: '#ff7a1a' },
-  { rot: 0, x: '0%', y: '-4%', accent: '#a78bfa' },
-  { rot: 16, x: '62%', y: '6%', accent: '#ffcb05' },
+  { rot: -14, x: '-64%', y: '7%', accent: '#ff7a1a', name: 'Naruto Uzumaki', image: 'https://ekfwchaoknmsfpqocwsg.supabase.co/storage/v1/object/public/MythosCards%201%20edition/0_L_Naruto-ccg.webp', back: NARUTO_BACK, label: 'Naruto Mythos' },
+  { rot: 0, x: '0%', y: '-3%', accent: '#a78bfa', name: 'Mew', image: 'https://tcgplayer-cdn.tcgplayer.com/product/717608_in_1000x1000.jpg', back: POKEMON_BACK, label: 'Pokémon TCG' },
+  { rot: 14, x: '64%', y: '7%', accent: '#ffcb05', name: 'Mega Charizard X-ex', image: 'https://dz3we2x72f7ol.cloudfront.net/expansions/phantasmal-flames/it-it/8BXG_IT_125.png', back: POKEMON_BACK, label: 'Pokémon TCG' },
 ];
+
+/** Una carta alla volta si gira, mostra il retro per un attimo e torna sul fronte (ferme con "Riduci movimento") */
+function useShowcaseFlips() {
+  const { reduced } = useMotion();
+  const [flipped, setFlipped] = useState([false, false, false]);
+  useEffect(() => {
+    setFlipped([false, false, false]);
+    if (reduced) return;
+    const order = [1, 2, 0];
+    let step = 0;
+    let back: ReturnType<typeof setTimeout> | undefined;
+    const id = setInterval(() => {
+      const i = order[step++ % order.length];
+      setFlipped((f) => f.map((v, j) => (j === i ? true : v)));
+      back = setTimeout(() => setFlipped((f) => f.map((v, j) => (j === i ? false : v))), 1700);
+    }, 3200);
+    return () => {
+      clearInterval(id);
+      clearTimeout(back);
+    };
+  }, [reduced]);
+  return flipped;
+}
 
 export default function LoginPage() {
   useDocumentTheme(null);
   const { user, signIn, signUp, resetPassword } = useAuth();
+  const flipped = useShowcaseFlips();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
   const [mode, setMode] = useState<Mode>('login');
@@ -46,10 +75,10 @@ export default function LoginPage() {
           {DECOR.map((d, i) => (
             <div
               key={i}
-              className="absolute left-1/2 top-1/2 w-[34%]"
+              className={`absolute left-1/2 top-1/2 ${i === 1 ? 'w-[37%]' : 'w-[33%]'}`}
               style={{ transform: `translate(calc(-50% + ${d.x}), calc(-50% + ${d.y})) rotate(${d.rot}deg)`, zIndex: i === 1 ? 3 : 1, ['--accent' as string]: d.accent }}
             >
-              <PerspectiveCard image={null} alt={['Naruto', 'Le tue carte', 'Pokémon'][i]} foil intensity={6} />
+              <PerspectiveCard image={d.image} alt={d.name} back={d.back} backLabel={d.label} flipped={flipped[i]} foil intensity={5} eager />
             </div>
           ))}
         </div>
