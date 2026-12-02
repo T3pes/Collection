@@ -8,6 +8,7 @@ import { CardFan } from '../ui/CardFan';
 import { ErrorBox, FullPageLoader, mergeTheme, PageBackground, ProgressBar, ProgressRing, Stat, themeVars, useDocumentTheme } from '../ui/components';
 import { Header } from '../ui/Header';
 import { sumProgress } from './HomePage';
+import { CountUp } from '../ui/motion';
 
 function SetCard({ set, collection, progress, index }: { set: CardSet; collection: Collection; progress?: SetProgress; index: number }) {
   const preview = useSetPreview(set.id);
@@ -98,16 +99,16 @@ export default function CollectionPage() {
             <h1 className="text-gradient mt-2 font-display text-5xl font-bold italic leading-[0.95] tracking-tight sm:text-7xl">{collection.name}</h1>
             {collection.description && <p className="mt-3 max-w-xl text-ink/65">{collection.description}</p>}
             <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap">
-              <Stat label="Possedute" value={<span className="tabular-nums">{sum.owned}</span>} tone="ok" />
-              <Stat label="Mancanti" value={<span className="tabular-nums">{sum.total - sum.owned}</span>} tone="muted" />
-              <Stat label="In arrivo" value={<span className="tabular-nums">{sum.pending}</span>} tone="warn" />
-              <Stat label="Valore posseduto" value={sum.value > 0 ? formatEur(sum.value) : '—'} />
-              <Stat label="Costo per completare" value={sum.missingValue > 0 ? formatEur(sum.missingValue) : '—'} tone="muted" />
+              <Stat label="Possedute" value={<CountUp value={sum.owned} />} tone="ok" />
+              <Stat label="Mancanti" value={<CountUp value={sum.total - sum.owned} />} tone="muted" />
+              <Stat label="In arrivo" value={<CountUp value={sum.pending} />} tone="warn" />
+              <Stat label="Valore posseduto" value={sum.value > 0 ? <CountUp value={sum.value} format={(n) => formatEur(n)} /> : '—'} />
+              <Stat label="Costo per completare" value={sum.missingValue > 0 ? <CountUp value={sum.missingValue} format={(n) => formatEur(n)} /> : '—'} tone="muted" />
             </div>
           </div>
           <ProgressRing value={p} size={148} stroke={11}>
             <div>
-              <div className="font-display text-3xl font-bold tabular-nums">{p.toLocaleString('it-IT')}%</div>
+              <div className="font-display text-3xl font-bold tabular-nums"><CountUp value={p} format={(n) => `${(Math.round(n * 10) / 10).toLocaleString('it-IT')}%`} /></div>
               <div className="text-[11px] uppercase tracking-wider text-ink/50">completata</div>
             </div>
           </ProgressRing>

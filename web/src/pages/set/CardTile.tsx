@@ -11,12 +11,14 @@ interface Props {
   group: CardGroup;
   collection?: Collection;
   index: number;
+  /** animazione di entrata (solo al primo caricamento della griglia) */
+  intro?: boolean;
   onOpen: (g: CardGroup) => void;
   onToggle: (v: CardView) => void;
 }
 
 /** Tessera della galleria: una carta con i chip delle sue versioni */
-export const CardTile = memo(function CardTile({ group, collection, index, onOpen, onToggle }: Props) {
+export const CardTile = memo(function CardTile({ group, collection, index, intro, onOpen, onToggle }: Props) {
   const owned = group.variants.filter((v) => v.status === 'owned').length;
   const pending = group.variants.filter((v) => v.status === 'pending').length;
   const all = owned === group.variants.length;
@@ -26,7 +28,7 @@ export const CardTile = memo(function CardTile({ group, collection, index, onOpe
   const v0 = group.variants[0];
 
   return (
-    <div className="card-tile flex flex-col" style={{ animationDelay: `${Math.min(index, 18) * 35}ms` }}>
+    <div data-tile={group.key} className={`flex flex-col ${intro ? 'tile-rise' : ''}`} style={intro ? { animationDelay: `${Math.min(index, 18) * 35}ms` } : undefined}>
       <PerspectiveCard
         image={group.image_url}
         alt={`${cardNumber(v0)} ${group.name}`}

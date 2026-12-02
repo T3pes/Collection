@@ -1,5 +1,8 @@
-import { Loader2, Search, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import { Check, ChevronDown, Loader2, Search, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useEffect, useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { toast as sonner, Toaster } from 'sonner';
 import type { CollectionTheme } from '../lib/types';
 
 // ---------------------------------------------------------------------------
@@ -63,9 +66,12 @@ export function ProgressBar({ value, pending = 0, className = '' }: { value: num
   return (
     <div className={`relative h-2 overflow-hidden rounded-full bg-ink/10 ${className}`} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
       <div className="absolute inset-y-0 left-0 rounded-full bg-amber-300/50" style={{ width: `${Math.min(100, value + pending)}%` }} />
-      <div
-        className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
-        style={{ width: `${Math.min(100, value)}%`, background: 'linear-gradient(90deg, var(--accent-2), var(--accent))', boxShadow: '0 0 12px var(--glow)' }}
+      <motion.div
+        className="absolute inset-y-0 left-0 rounded-full"
+        initial={{ width: 0 }}
+        animate={{ width: `${Math.min(100, value)}%` }}
+        transition={{ duration: 1, ease: [0.2, 0.8, 0.2, 1], delay: 0.15 }}
+        style={{ background: 'linear-gradient(90deg, var(--accent-2), var(--accent))', boxShadow: '0 0 12px var(--glow)' }}
       />
     </div>
   );
@@ -74,7 +80,7 @@ export function ProgressBar({ value, pending = 0, className = '' }: { value: num
 export function ProgressRing({ value, size = 112, stroke = 9, children }: { value: number; size?: number; stroke?: number; children?: ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const id = useRef(`g${Math.random().toString(36).slice(2)}`).current;
+  const id = `g${useId().replace(/:/g, '')}`;
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
@@ -85,7 +91,7 @@ export function ProgressRing({ value, size = 112, stroke = 9, children }: { valu
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.1} strokeWidth={stroke} />
-        <circle
+        <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={r}
@@ -94,8 +100,10 @@ export function ProgressRing({ value, size = 112, stroke = 9, children }: { valu
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
-          strokeDashoffset={c * (1 - Math.min(100, value) / 100)}
-          style={{ transition: 'stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1)', filter: 'drop-shadow(0 0 6px var(--glow))' }}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - Math.min(100, value) / 100) }}
+          transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1], delay: 0.1 }}
+          style={{ filter: 'drop-shadow(0 0 6px var(--glow))' }}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
@@ -113,7 +121,9 @@ export function Stat({ label, value, tone }: { label: string; value: ReactNode; 
   );
 }
 
+/** Selettore a pillole: la pillola attiva scivola da una voce all'altra */
 export function Segmented<T extends string>({ value, onChange, options, className = '' }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; count?: number }[]; className?: string }) {
+  const pill = useId();
   return (
     <div className={`inline-flex shrink-0 rounded-full border border-ink/10 bg-ink/5 p-1 ${className}`} role="tablist">
       {options.map((o) => {
@@ -124,8 +134,9 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${active ? 'btn-accent' : 'text-ink/70 hover:text-ink'}`}
+            className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${active ? 'seg-active' : 'text-ink/70 hover:text-ink'}`}
           >
+            {active && <motion.span layoutId={pill} className="btn-accent absolute inset-0 -z-10 rounded-full" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
             {o.label}
             {o.count != null && <span className={`rounded-full px-1.5 text-[10px] tabular-nums ${active ? 'bg-black/15' : 'bg-ink/10'}`}>{o.count}</span>}
           </button>
@@ -135,25 +146,35 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
   );
 }
 
+/** Menu a tendina con scelta singola (Radix): stessa API della vecchia <select> */
 export function SelectField({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  const current = options.find((o) => o.value === value) ?? options[0];
+  const active = value !== '' && value !== options[0]?.value;
   return (
-    <label className="relative inline-flex items-center">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`h-10 appearance-none rounded-full border bg-ink/5 pl-4 pr-9 text-sm font-medium outline-none transition hover:bg-ink/10 ${value ? 'border-accent/60 text-accent' : 'border-ink/10 text-ink/80'}`}
+    <Menu.Root modal={false}>
+      <Menu.Trigger
+        aria-label={`${label}: ${current?.label ?? ''}`}
+        className={`group flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border bg-ink/5 pl-4 pr-3 text-sm font-medium outline-none transition hover:bg-ink/10 focus-visible:ring-2 focus-visible:ring-accent/60 data-[state=open]:bg-ink/10 ${active ? 'border-accent/60 text-accent' : 'border-ink/10 text-ink/80'}`}
       >
-        {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-neutral-900 text-white">
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <svg className="pointer-events-none absolute right-3 size-4 text-ink/50" viewBox="0 0 20 20" fill="currentColor">
-        <path d="M5.5 7.5 10 12l4.5-4.5" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      </svg>
-    </label>
+        {current?.label}
+        <ChevronDown className="size-4 text-ink/50 transition group-data-[state=open]:rotate-180" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content align="start" sideOffset={8} collisionPadding={8} className="menu-content">
+          <Menu.Label className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink/45">{label}</Menu.Label>
+          <Menu.RadioGroup value={value} onValueChange={onChange}>
+            {options.map((o) => (
+              <Menu.RadioItem key={o.value} value={o.value} className="menu-item pr-9">
+                {o.label}
+                <Menu.ItemIndicator className="absolute right-3">
+                  <Check className="size-4 text-accent" />
+                </Menu.ItemIndicator>
+              </Menu.RadioItem>
+            ))}
+          </Menu.RadioGroup>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 
@@ -219,48 +240,29 @@ export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; ti
 }
 
 // ---------------------------------------------------------------------------
-// Toast con azione (es. "Annulla")
+// Notifiche (Sonner) con azione facoltativa (es. "Annulla")
 // ---------------------------------------------------------------------------
-interface Toast {
-  id: number;
+export interface ToastInput {
   text: string;
   tone?: 'ok' | 'error';
   action?: { label: string; run: () => void };
 }
-const ToastContext = createContext<(t: Omit<Toast, 'id'>) => void>(() => {});
-export const useToast = () => useContext(ToastContext);
+
+function showToast(t: ToastInput) {
+  const opts = {
+    duration: t.action ? 6000 : 3500,
+    action: t.action ? { label: t.action.label, onClick: t.action.run } : undefined,
+  };
+  if (t.tone === 'error') sonner.error(t.text, opts);
+  else sonner(t.text, opts);
+}
+export const useToast = () => showToast;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((t: Omit<Toast, 'id'>) => {
-    const id = Date.now() + Math.random();
-    setToasts((all) => [...all.slice(-2), { ...t, id }]);
-    setTimeout(() => setToasts((all) => all.filter((x) => x.id !== id)), t.action ? 6000 : 3500);
-  }, []);
   return (
-    <ToastContext.Provider value={push}>
+    <>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`toast-in glass pointer-events-auto flex max-w-md items-center gap-3 rounded-full py-2 pl-5 pr-2 text-sm shadow-2xl ${t.tone === 'error' ? 'border-rose-400/40 text-rose-100' : ''}`}
-          >
-            <span className="py-1">{t.text}</span>
-            {t.action && (
-              <button
-                className="rounded-full bg-ink/10 px-3 py-1 text-xs font-semibold hover:bg-ink/20"
-                onClick={() => {
-                  t.action!.run();
-                  setToasts((all) => all.filter((x) => x.id !== t.id));
-                }}
-              >
-                {t.action.label}
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
-    </ToastContext.Provider>
+      <Toaster position="bottom-center" visibleToasts={3} gap={8} offset={16} toastOptions={{ unstyled: true, classNames: { toast: 'tcg-toast', error: 'tcg-toast-error', actionButton: 'tcg-toast-action' } }} />
+    </>
   );
 }

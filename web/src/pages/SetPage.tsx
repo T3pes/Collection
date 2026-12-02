@@ -8,9 +8,10 @@ import type { CardGroup, CardStatus, CardView } from '../lib/types';
 import { Button, EmptyState, ErrorBox, FullPageLoader, mergeTheme, PageBackground, ProgressRing, SearchInput, Segmented, SelectField, Stat, useDocumentTheme, useToast } from '../ui/components';
 import { Header } from '../ui/Header';
 import { CardList } from './set/CardList';
-import { CardTile } from './set/CardTile';
+import { CardGrid } from './set/CardGrid';
 import { CardViewer } from './set/CardViewer';
 import { ExportMenu } from './set/ExportMenu';
+import { CountUp } from '../ui/motion';
 
 type Tab = 'galleria' | 'acquisti' | 'arrivo';
 type Stato = 'tutte' | 'possedute' | 'mancanti';
@@ -147,7 +148,13 @@ export default function SetPage() {
   const viewerGroup = viewerCard ? (groupOf.get(viewerCard) ?? null) : null;
   // in modalità "versioni separate" il dettaglio mostra comunque tutte le versioni della carta
   const viewerIndex = viewerGroup ? sequence.findIndex((g) => g.variants.some((v) => viewerGroup.variants.some((x) => x.id === v.id))) : -1;
-  const openGroup = useCallback((g: CardGroup) => setViewerCard(g.variants[0].id), []);
+  // posizione della carta cliccata: il dettaglio parte da lì
+  const [origin, setOrigin] = useState<DOMRect | null>(null);
+  const openGroup = useCallback((g: CardGroup) => {
+    const el = document.querySelector(`[data-tile="${CSS.escape(g.key)}"] .pcard`);
+    setOrigin(el ? el.getBoundingClientRect() : null);
+    setViewerCard(g.variants[0].id);
+  }, []);
   const goto = (i: number) => sequence[i] && setViewerCard(sequence[i].variants[0].id);
 
   // ---------------- azioni ----------------
@@ -235,10 +242,10 @@ export default function SetPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">{set.subtitle ?? collection.name}</p>
             <h1 className="text-gradient mt-2 font-display text-5xl font-bold italic leading-[0.95] tracking-tight sm:text-6xl">{set.name}</h1>
             <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-wrap">
-              <Stat label="Possedute" value={<span className="tabular-nums">{counts.owned}<span className="text-base text-ink/40">/{counts.total}</span></span>} tone="ok" />
-              <Stat label="In arrivo" value={<span className="tabular-nums">{counts.pending}</span>} tone="warn" />
-              <Stat label="Valore posseduto" value={counts.ownedValue > 0 ? formatEur(counts.ownedValue) : '—'} />
-              <Stat label="Costo mancanti" value={counts.missingValue > 0 ? formatEur(counts.missingValue) : '—'} tone="muted" />
+              <Stat label="Possedute" value={<span className="tabular-nums"><CountUp value={counts.owned} /><span className="text-base text-ink/40">/{counts.total}</span></span>} tone="ok" />
+              <Stat label="In arrivo" value={<CountUp value={counts.pending} />} tone="warn" />
+              <Stat label="Valore posseduto" value={counts.ownedValue > 0 ? <CountUp value={counts.ownedValue} format={(n) => formatEur(n)} /> : '—'} />
+              <Stat label="Costo mancanti" value={counts.missingValue > 0 ? <CountUp value={counts.missingValue} format={(n) => formatEur(n)} /> : '—'} tone="muted" />
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-ink/50">
               {set.price_provider === 'tcgdex' ? (
@@ -276,14 +283,14 @@ export default function SetPage() {
           <div className="hidden sm:block">
             <ProgressRing value={p} size={140} stroke={10}>
               <div>
-                <div className="font-display text-3xl font-bold tabular-nums">{p.toLocaleString('it-IT')}%</div>
+                <div className="font-display text-3xl font-bold tabular-nums"><CountUp value={p} format={(n) => `${(Math.round(n * 10) / 10).toLocaleString('it-IT')}%`} /></div>
                 <div className="text-[11px] uppercase tracking-wider text-ink/50">completato</div>
               </div>
             </ProgressRing>
           </div>
           <div className="shrink-0 sm:hidden">
             <ProgressRing value={p} size={76} stroke={7}>
-              <div className="font-display text-base font-bold tabular-nums">{Math.round(p)}%</div>
+              <div className="font-display text-base font-bold tabular-nums"><CountUp value={p} format={(n) => `${Math.round(n)}%`} /></div>
             </ProgressRing>
           </div>
         </section>
@@ -372,11 +379,7 @@ export default function SetPage() {
               text={stato === 'mancanti' && !q && !rarity && !version ? 'Hai tutte le carte di questo set.' : 'Prova a cambiare ricerca o filtri.'}
             />
           ) : (
-            <div className="card-grid">
-              {galleryGroups.map((g, i) => (
-                <CardTile key={g.key} group={g} index={i} collection={collection} onOpen={openGroup} onToggle={toggle} />
-              ))}
-            </div>
+            <CardGrid groups={galleryGroups} collection={collection} onOpen={openGroup} onToggle={toggle} />
           )
         ) : (
           <div className="space-y-4">
@@ -452,6 +455,7 @@ export default function SetPage() {
       </main>
 
       <CardViewer
+        origin={origin}
         group={viewerGroup}
         collection={collection}
         set={set}

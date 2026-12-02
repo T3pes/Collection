@@ -7,6 +7,7 @@ import type { CardSet, Collection, SetProgress } from '../lib/types';
 import { CardFan } from '../ui/CardFan';
 import { EmptyState, ErrorBox, FullPageLoader, PageBackground, ProgressBar, Stat, themeVars, useDocumentTheme } from '../ui/components';
 import { Header } from '../ui/Header';
+import { CountUp } from '../ui/motion';
 
 export function sumProgress(rows: (SetProgress | undefined)[]) {
   return rows.reduce(
@@ -79,10 +80,10 @@ export default function HomePage() {
           <h1 className="text-gradient mt-3 font-display text-5xl font-bold italic leading-[0.95] tracking-tight sm:text-7xl">Le tue collezioni</h1>
           {progress.data && (
             <div className="mt-8 grid grid-cols-2 gap-x-10 gap-y-4 sm:flex sm:flex-wrap">
-              <Stat label="Carte possedute" value={<span className="tabular-nums">{total.owned.toLocaleString('it-IT')}</span>} />
-              <Stat label="Mancanti" value={<span className="tabular-nums">{(total.total - total.owned).toLocaleString('it-IT')}</span>} tone="muted" />
-              <Stat label="In arrivo" value={<span className="tabular-nums">{total.pending}</span>} tone="warn" />
-              <Stat label="Valore stimato" value={formatEur(total.value)} tone="ok" />
+              <Stat label="Carte possedute" value={<CountUp value={total.owned} />} />
+              <Stat label="Mancanti" value={<CountUp value={total.total - total.owned} />} tone="muted" />
+              <Stat label="In arrivo" value={<CountUp value={total.pending} />} tone="warn" />
+              <Stat label="Valore stimato" value={<CountUp value={total.value} format={(n) => formatEur(n)} />} tone="ok" />
             </div>
           )}
         </section>

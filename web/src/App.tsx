@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams, useSearchParams } from 'react-router';
 import { RequireAuth } from './auth/AuthProvider';
 import { FullPageLoader } from './ui/components';
+import { PageTransition } from './ui/motion';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const CollectionPage = lazy(() => import('./pages/CollectionPage'));
@@ -27,6 +28,7 @@ function LegacyRedirect() {
 export default function App() {
   return (
     <Suspense fallback={<FullPageLoader />}>
+      <PageTransition>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
@@ -36,6 +38,7 @@ export default function App() {
         <Route path="/collection/:collectionId/cards" element={<LegacyRedirect />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </PageTransition>
     </Suspense>
   );
 }

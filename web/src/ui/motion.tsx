@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { animate, MotionConfig, motion, useReducedMotionConfig } from 'motion/react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 
 /**
  * Preferenza "Riduci movimento": parte da prefers-reduced-motion del sistema
@@ -43,10 +45,54 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     }),
     [reduced],
   );
-  return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>;
+  return (
+    <MotionContext.Provider value={value}>
+      {/* Motion segue la stessa preferenza: con "Riduci movimento" le animazioni diventano istantanee */}
+      <MotionConfig reducedMotion={reduced ? 'always' : 'never'}>{children}</MotionConfig>
+    </MotionContext.Provider>
+  );
 }
 
 export const useMotion = () => useContext(MotionContext);
+
+/** Dissolvenza all'ingresso di ogni pagina (solo opacità: non rompe gli elementi fixed/sticky) */
+export function PageTransition({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <motion.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>
+      {children}
+    </motion.div>
+  );
+}
+
+/** Numero che "conta" fino al valore (da 0 la prima volta, dal valore precedente dopo) */
+export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('it-IT'), duration = 0.9 }: { value: number; format?: (n: number) => string; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const from = useRef(0);
+  const reduce = useReducedMotionConfig();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (reduce) {
+      el.textContent = format(value);
+      from.current = value;
+      return;
+    }
+    const controls = animate(from.current, value, {
+      duration,
+      ease: [0.2, 0.8, 0.2, 1],
+      onUpdate: (n) => (el.textContent = format(n)),
+    });
+    from.current = value;
+    return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, reduce]);
+  return (
+    <span ref={ref} className="tabular-nums">
+      {format(reduce ? value : from.current)}
+    </span>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Motore delle "perspective card" (ispirato alla galleria GCC Pokémon 30°):
