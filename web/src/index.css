@@ -158,7 +158,7 @@
   cursor: pointer;
   border-radius: var(--radius);
 }
-div.pcard__hit {
+.pcard__hit:not([role='button']) {
   cursor: default;
 }
 .pcard__hit:focus-visible {

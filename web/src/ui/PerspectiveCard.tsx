@@ -100,7 +100,22 @@ export function PerspectiveCard({
     motionEngine.kick();
   };
 
-  const Tag = onClick ? 'button' : 'div';
+  // Niente <button>: in Firefox il suo contenuto sta in un box anonimo che appiattisce
+  // il 3D (preserve-3d) e il retro non si vede mai. Un div con role="button" funziona ovunque.
+  const hit = onClick
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-label': ariaLabel ?? alt,
+        onClick,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
 
   return (
     <div
@@ -111,10 +126,7 @@ export function PerspectiveCard({
       onPointerMove={onMove}
       onPointerLeave={onLeave}
     >
-      <Tag
-        className="pcard__hit"
-        {...(onClick ? { type: 'button' as const, onClick, 'aria-label': ariaLabel ?? alt } : {})}
-      >
+      <div className="pcard__hit" {...hit}>
         <div ref={inner} className="pcard__inner">
           <div className="pcard__face pcard__front">
             {!loaded && !failed && <div className="pcard__skeleton" />}
@@ -149,7 +161,7 @@ export function PerspectiveCard({
             <div className="pcard__shine" />
           </div>
         </div>
-      </Tag>
+      </div>
     </div>
   );
 }
