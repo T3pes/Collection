@@ -98,7 +98,7 @@
       "name": "Pokémon TCG",
       "description": "Gioco di Carte Collezionabili Pokémon — espansioni in italiano",
       "logo_url": "https://ekfwchaoknmsfpqocwsg.supabase.co/storage/v1/object/public/loghi/Pokemon-01.png",
-      "card_back_url": null,
+      "card_back_url": "https://ekfwchaoknmsfpqocwsg.supabase.co/storage/v1/object/public/loghi/backCover-768x1045.png",
       "theme": {
         "accent": "#ffcb05",
         "accent2": "#3d7dca",
